@@ -446,3 +446,40 @@ test('remind-me: an every-minute dispatcher timer, a postgres install, and opera
   }
   assert.equal(env.shouldPreserveExistingEnvValue('APP_PUBLIC_URL', config.env.APP_PUBLIC_URL, config.preserveExistingKeys), false);
 });
+
+test('home-watch: no database, history/ backed up, python3 and tracepath installed, on its socket in local mode', () => {
+  const WATCH = getLayout('home-watch');
+  assert.equal(WATCH.database, null);
+  assert.equal(WATCH.migrationArgv, null);
+  assert.deepEqual(WATCH.storage, { root: '/opt/sovereign-home/apps/homeWatch', subpaths: ['history'], inCheckout: true });
+  assert.deepEqual(WATCH.packages, ['python3', 'iputils-tracepath']);
+  assert.deepEqual(WATCH.identityModes, ['local'], 'tailnet identity comes with the page');
+  assert.equal(WATCH.identity.own, false, 'a low-friction app: the shared user');
+
+  const { plan } = compileAction({ action: 'install', appId: 'home-watch', ref: 'main', transport: 'https', site: SITE });
+  const types = plan.operations.map((operation) => operation.type);
+  assert.equal(types.some((type) => type.startsWith('postgres.')), false, types.join(', '));
+  const packages = plan.operations.find((operation) => operation.type === 'package.ensure');
+  assert.deepEqual(packages.packages, ['python3', 'iputils-tracepath']);
+  assert.deepEqual(generateSecretBindings(plan), {});
+
+  const fresh = env.parseDotEnv(renderAppEnvFile({ layout: WATCH, password: null, site: SITE, fsImpl: createFakeFs() }));
+  assert.equal(fresh.SOVEREIGN_LISTEN, 'unix:/run/sovereign-apps/home-watch/app.sock');
+  assert.equal(fresh.HOST, undefined, 'on its socket, never TCP');
+  assert.equal(fresh.APP_PUBLIC_URL, 'https://homebase.tailnet/watch/');
+  assert.equal(fresh.HOUSEHOLD_TIMEZONE, 'America/New_York');
+  assert.equal(fresh.RAW_RETENTION_DAYS, '30');
+  assert.equal(fresh.INTERNET_TARGETS, '1.1.1.1,8.8.8.8,9.9.9.9');
+  assert.equal(fresh.DATABASE_URL, undefined);
+});
+
+test('home-watch reinstall keeps the operator\'s retention, targets and first-hop pin, and re-derives its address', () => {
+  const WATCH = getLayout('home-watch');
+  const existingContent = ['RAW_RETENTION_DAYS=14', 'INTERNET_TARGETS=1.1.1.1,8.8.8.8', 'FIRST_HOP_PIN=198.51.100.193', 'LAN_GATEWAY=192.168.1.1', 'APP_PUBLIC_URL=https://old.example/watch/'].join('\n');
+  const rendered = env.parseDotEnv(renderAppEnvFile({ layout: WATCH, password: null, site: SITE, existingContent, fsImpl: createFakeFs() }));
+  assert.equal(rendered.RAW_RETENTION_DAYS, '14');
+  assert.equal(rendered.INTERNET_TARGETS, '1.1.1.1,8.8.8.8');
+  assert.equal(rendered.FIRST_HOP_PIN, '198.51.100.193');
+  assert.equal(rendered.LAN_GATEWAY, '192.168.1.1');
+  assert.equal(rendered.MINUTE_RETENTION_DAYS, '90');
+});

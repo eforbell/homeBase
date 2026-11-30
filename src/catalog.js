@@ -1195,6 +1195,80 @@ const catalog = [
       'Per-person brrr secrets live in member_notification_channels and are set from the People page, not env.',
     ],
   },
+  {
+    id: 'home-watch',
+    repoKey: 'homeWatch',
+    name: 'Home Watch',
+    icon: '📡',
+    purpose: 'Is the internet getting out, and where does it break? A network monitor for the household and the operator.',
+    repository: {
+      url: 'https://github.com/eforbell/homeWatch.git',
+      sshUrl: 'git@github.com:eforbell/homeWatch.git',
+      defaultRef: 'main',
+    },
+    runtime: {
+      kind: 'node',
+      installCommand: 'npm ci --omit=dev',
+      startCommand: 'node server.js',
+      nodeEnv: 'production',
+      // Listens on the unix socket SOVEREIGN_LISTEN names (homeWatch server.js), reachable only through nginx.
+      listen: 'unix',
+      // Local mode only for now: the app serves just its health probe. It moves to identity: 'tailnet' with
+      // the page slice, once it implements both modes (homeWatch docs/plan-phase-1.md, "Who can see it").
+    },
+    // The ICMP sender is a stdlib Python script; tracepath finds the ISP's first hop. Pings need no
+    // capability: the kernel's unprivileged ICMP sockets, which net.ipv4.ping_group_range must allow for the
+    // app's group (systemd's default range allows every group). Without it the sender exits at once with
+    // "cannot open an ICMP socket" and /api/health reports the collector down.
+    systemPackages: ['python3', 'iputils-tracepath'],
+    network: {
+      preferredMountPath: '/watch/',
+      preferredPort: 3014,
+      upstreamBind: '127.0.0.1',
+      health: {
+        type: 'http',
+        livenessPath: '/api/health',
+        readinessPath: '/api/health',
+      },
+      notes: [
+        '/api/health is healthy while the collector runs, whatever the WAN is doing: the monitor must stay up during the outage it measures.',
+        'All fetch() calls and asset refs are relative so nginx subpath mounting at /watch/ works.',
+      ],
+    },
+    // No database: raw samples (raw/, 30 days) and the live working set (live/) are files in the checkout,
+    // git-ignored and unlisted; history/ holds the app's own published snapshots and is the only path backed up.
+    database: {
+      engine: 'none',
+      bootstrap: 'none',
+    },
+    service: {
+      name: 'home-watch',
+      description: 'Home Watch App',
+      envFile: '.env',
+    },
+    config: {
+      env: {
+        ...SOVEREIGN_FONT_ENV_TEMPLATE,
+        PORT: '{{port}}',
+        HOUSEHOLD_TIMEZONE: '{{householdTimezone}}',
+        APP_PUBLIC_URL: '{{externalUrl}}',
+        // Operator-tunable, kept on reinstall: retention, the probe targets and the first-hop override.
+        RAW_RETENTION_DAYS: '30',
+        MINUTE_RETENTION_DAYS: '90',
+        LAN_GATEWAY: 'auto',
+        INTERNET_TARGETS: '1.1.1.1,8.8.8.8,9.9.9.9',
+        FIRST_HOP_PIN: '',
+      },
+      preserveExistingKeys: ['RAW_RETENTION_DAYS', 'MINUTE_RETENTION_DAYS', 'LAN_GATEWAY', 'INTERNET_TARGETS', 'FIRST_HOP_PIN'],
+    },
+    storage: {
+      paths: ['history'],
+    },
+    updateNotes: [
+      'No migrations. raw/ and live/ are git-ignored in the checkout and survive updates (fast-forward only); history/ is backed up.',
+      'A restore of history/ is detected on the next start and rebuilt from raw/ (homeWatch lib/publish.js).',
+    ],
+  },
 ];
 
 function getCatalog() {
