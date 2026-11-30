@@ -447,13 +447,13 @@ test('remind-me: an every-minute dispatcher timer, a postgres install, and opera
   assert.equal(env.shouldPreserveExistingEnvValue('APP_PUBLIC_URL', config.env.APP_PUBLIC_URL, config.preserveExistingKeys), false);
 });
 
-test('home-watch: no database, history/ backed up, python3 and tracepath installed, on its socket in local mode', () => {
+test('home-watch: no database, history/ backed up, python3 and tracepath installed, on its socket, tailnet identity available', () => {
   const WATCH = getLayout('home-watch');
   assert.equal(WATCH.database, null);
   assert.equal(WATCH.migrationArgv, null);
   assert.deepEqual(WATCH.storage, { root: '/opt/sovereign-home/apps/homeWatch', subpaths: ['history'], inCheckout: true });
   assert.deepEqual(WATCH.packages, ['python3', 'iputils-tracepath', 'iproute2']);
-  assert.deepEqual(WATCH.identityModes, ['local'], 'tailnet identity comes with the page');
+  assert.deepEqual(WATCH.identityModes, ['local', 'tailnet']);
   assert.equal(WATCH.identity.own, false, 'a low-friction app: the shared user');
 
   const { plan } = compileAction({ action: 'install', appId: 'home-watch', ref: 'main', transport: 'https', site: SITE });
