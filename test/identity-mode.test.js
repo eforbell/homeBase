@@ -83,7 +83,7 @@ test('the catalog says which apps can trust tailnet identity, only on their sock
   const dinner = appLayout(getAppById('family-dinner'));
   assert.deepEqual([dinner.identityModes, dinner.listen.kind, dinner.identity.own], [['local', 'tailnet'], 'unix', false]);
   // The other low-friction apps the same: on their sockets, the shared user, their code reads the mode.
-  for (const id of ['family-plan', 'family-help', 'fast-to-eat', 'home-ops', 'remind-me']) {
+  for (const id of ['family-plan', 'family-help', 'fast-to-eat', 'home-ops', 'remind-me', 'home-watch']) {
     const layout = appLayout(getAppById(id));
     assert.deepEqual([layout.identityModes, layout.listen.kind, layout.identity.own], [['local', 'tailnet'], 'unix', false], id);
     assert.deepEqual(validateManifestEntry(getAppById(id)), [], id);

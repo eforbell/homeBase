@@ -1213,8 +1213,9 @@ const catalog = [
       nodeEnv: 'production',
       // Listens on the unix socket SOVEREIGN_LISTEN names (homeWatch server.js), reachable only through nginx.
       listen: 'unix',
-      // Local mode only for now: the app serves just its health probe. It moves to identity: 'tailnet' with
-      // the page slice, once it implements both modes (homeWatch docs/plan-phase-1.md, "Who can see it").
+      // Reads SOVEREIGN_AUTH_MODE (homeWatch lib/suite-identity.js): in tailnet mode every household member with
+      // access reads (it keeps no people of its own to link), and only parents write.
+      identity: 'tailnet',
     },
     // The ICMP sender is a stdlib Python script; tracepath finds the ISP's first hop; ip reads the default
     // route (gateway and route changes). Pings need no
