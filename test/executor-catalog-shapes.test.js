@@ -452,7 +452,7 @@ test('home-watch: no database, history/ backed up, python3 and tracepath install
   assert.equal(WATCH.database, null);
   assert.equal(WATCH.migrationArgv, null);
   assert.deepEqual(WATCH.storage, { root: '/opt/sovereign-home/apps/homeWatch', subpaths: ['history'], inCheckout: true });
-  assert.deepEqual(WATCH.packages, ['python3', 'iputils-tracepath']);
+  assert.deepEqual(WATCH.packages, ['python3', 'iputils-tracepath', 'iproute2']);
   assert.deepEqual(WATCH.identityModes, ['local'], 'tailnet identity comes with the page');
   assert.equal(WATCH.identity.own, false, 'a low-friction app: the shared user');
 
@@ -460,7 +460,7 @@ test('home-watch: no database, history/ backed up, python3 and tracepath install
   const types = plan.operations.map((operation) => operation.type);
   assert.equal(types.some((type) => type.startsWith('postgres.')), false, types.join(', '));
   const packages = plan.operations.find((operation) => operation.type === 'package.ensure');
-  assert.deepEqual(packages.packages, ['python3', 'iputils-tracepath']);
+  assert.deepEqual(packages.packages, ['python3', 'iputils-tracepath', 'iproute2']);
   assert.deepEqual(generateSecretBindings(plan), {});
 
   const fresh = env.parseDotEnv(renderAppEnvFile({ layout: WATCH, password: null, site: SITE, fsImpl: createFakeFs() }));

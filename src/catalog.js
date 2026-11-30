@@ -1216,11 +1216,12 @@ const catalog = [
       // Local mode only for now: the app serves just its health probe. It moves to identity: 'tailnet' with
       // the page slice, once it implements both modes (homeWatch docs/plan-phase-1.md, "Who can see it").
     },
-    // The ICMP sender is a stdlib Python script; tracepath finds the ISP's first hop. Pings need no
+    // The ICMP sender is a stdlib Python script; tracepath finds the ISP's first hop; ip reads the default
+    // route (gateway and route changes). Pings need no
     // capability: the kernel's unprivileged ICMP sockets, which net.ipv4.ping_group_range must allow for the
     // app's group (systemd's default range allows every group). Without it the sender exits at once with
     // "cannot open an ICMP socket" and /api/health reports the collector down.
-    systemPackages: ['python3', 'iputils-tracepath'],
+    systemPackages: ['python3', 'iputils-tracepath', 'iproute2'],
     network: {
       preferredMountPath: '/watch/',
       preferredPort: 3014,
@@ -1232,6 +1233,7 @@ const catalog = [
       },
       notes: [
         '/api/health is healthy while the collector runs, whatever the WAN is doing: the monitor must stay up during the outage it measures.',
+        'Pings use unprivileged ICMP sockets: net.ipv4.ping_group_range must include the app user\'s group (systemd\'s default includes every group; containers may not). If it does not, the service log says "cannot open an ICMP socket" and /api/health stays 503.',
         'All fetch() calls and asset refs are relative so nginx subpath mounting at /watch/ works.',
       ],
     },
