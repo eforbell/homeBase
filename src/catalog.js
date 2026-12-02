@@ -1315,8 +1315,8 @@ const catalog = [
       ],
     },
     // No database: each member's stash is one file, live/members/<id>/stash.json, committed atomically. live/ is
-    // git-ignored in the checkout; history/ will hold the app's own published snapshots (myStash docs/plan.md,
-    // "Backups") and is the only path backed up.
+    // git-ignored in the checkout; history/ holds the app's own published snapshots (myStash lib/publish.js) and is
+    // the only path backed up.
     database: {
       engine: 'none',
       bootstrap: 'none',
@@ -1340,8 +1340,8 @@ const catalog = [
     },
     updateNotes: [
       'No migrations. live/ is git-ignored in the checkout and survives updates (fast-forward only).',
-      'Until myStash slice 2 publishes snapshots into history/, backups contain no stash data: keep to an operator trial until then.',
-      'Until then, an uninstall removes live/ (every member\'s stash) and its safety backup holds only history/: nothing is recoverable.',
+      'The app publishes snapshots of every stash into history/ (at start, 15 minutes after a change, at once when a token changes, hourly when changed); backups hold the latest one. A change made after it is published is not in that backup.',
+      'A restore of history/ is detected on the next start (myStash lib/publish.js): every stash comes back from the snapshot and every stash token is cleared, so members set up their Shortcut again.',
       'Leave MY_STASH_DATA unset: the stash must stay in the checkout, where history/ is backed up.',
     ],
   },
