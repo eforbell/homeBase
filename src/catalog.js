@@ -1272,6 +1272,75 @@ const catalog = [
       'A restore of history/ is detected on the next start and rebuilt from raw/ (homeWatch lib/publish.js).',
     ],
   },
+  {
+    id: 'my-stash',
+    repoKey: 'myStash',
+    name: 'MyStash',
+    icon: '📥',
+    purpose: 'Share links and notes from your phone into your own private stash, then follow through: what needs you now, and what has gone stale.',
+    repository: {
+      url: 'https://github.com/eforbell/myStash.git',
+      sshUrl: 'git@github.com:eforbell/myStash.git',
+      defaultRef: 'main',
+    },
+    runtime: {
+      kind: 'node',
+      installCommand: 'npm ci --omit=dev',
+      startCommand: 'node server.js',
+      nodeEnv: 'production',
+      // Listens on the unix socket SOVEREIGN_LISTEN names (myStash lib/listen.js), reachable only through nginx.
+      listen: 'unix',
+      // Reads SOVEREIGN_AUTH_MODE (myStash lib/suite-identity.js): in tailnet mode each household member with access
+      // gets their own private stash. POST /api/intake is a token route: the app answers it by its stash token
+      // alone, before the household gate (a Shortcut or the stash CLI sends no browser origin).
+      identity: 'tailnet',
+    },
+    network: {
+      preferredMountPath: '/stash/',
+      // Sensitive app (Feature-10 D4): its own hostname, svc:<instance>-<mount name>. A stash holds members'
+      // private links, notes and (later) PDFs.
+      dedicatedHostname: true,
+      preferredPort: 3015,
+      upstreamBind: '127.0.0.1',
+      health: {
+        type: 'http',
+        livenessPath: '/api/health',
+        readinessPath: '/api/health',
+      },
+      notes: [
+        'POST /api/intake is answered by the stash token alone (Authorization: Bearer ms1_…), so a Shortcut on a member\'s phone or a tagged device can stash; every other route needs a household member.',
+        'All fetch() calls and asset refs are relative so nginx subpath mounting at /stash/ works.',
+      ],
+    },
+    // No database: each member's stash is one file, live/members/<id>/stash.json, committed atomically. live/ is
+    // git-ignored in the checkout; history/ will hold the app's own published snapshots (myStash docs/plan.md,
+    // "Backups") and is the only path backed up.
+    database: {
+      engine: 'none',
+      bootstrap: 'none',
+    },
+    service: {
+      name: 'my-stash',
+      description: 'MyStash App',
+      envFile: '.env',
+    },
+    config: {
+      env: {
+        ...SOVEREIGN_FONT_ENV_TEMPLATE,
+        PORT: '{{port}}',
+        HOUSEHOLD_TIMEZONE: '{{householdTimezone}}',
+        APP_PUBLIC_URL: '{{externalUrl}}',
+      },
+      preserveExistingKeys: [],
+    },
+    storage: {
+      paths: ['history'],
+    },
+    updateNotes: [
+      'No migrations. live/ is git-ignored in the checkout and survives updates (fast-forward only).',
+      'Until myStash slice 2 publishes snapshots into history/, backups contain no stash data: keep to an operator trial until then.',
+    ],
+  },
 ];
 
 function getCatalog() {
