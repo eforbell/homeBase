@@ -99,7 +99,7 @@ test('SID-006: a cutover moves Home Base onto its socket only once it listens th
   assert.match(await listening.handlers['nginx.ensure-socket-gateway'](cutover({ homeBase: 'socket' })), /Home Base on its socket/);
   assert.deepEqual(JSON.parse(listening.fsImpl.readFileSync(INGRESS_STATE_PATH)), { mode: 'sockets', instance: 'smith', domain: DOMAIN, homeBase: 'socket' });
   const upstreams = listening.fsImpl.readFileSync(SITE).match(/proxy_pass http:\/\/(?:unix:\/run\/homebase-identity\/homebase\.sock|127\.0\.0\.1:3080);/g);
-  assert.equal(upstreams.length, 6, "homebase's location / plus /_sovereign/auth/ on homebase and the four sensitive apps");
+  assert.equal(upstreams.length, 7, "homebase's location / plus /_sovereign/auth/ on homebase and the five sensitive apps");
   assert.ok(upstreams.every((line) => line.includes('homebase.sock')));
   await listening.handlers['nginx.validate-and-reload'](base('nginx.validate-and-reload'));
   await listening.handlers['nginx.ensure-gateway'](base('nginx.ensure-gateway'));

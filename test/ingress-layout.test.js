@@ -20,7 +20,7 @@ test('sensitive apps get their own service; everything else shares home', () => 
   const keys = Object.fromEntries(catalog.map((app) => [app.id, appServiceKey(app)]));
   assert.deepEqual(keys, {
     'family-pulse': 'pulse', 'family-help': 'home', 'family-dinner': 'home', 'family-plan': 'home', 'fast-to-eat': 'home',
-    'bitcoin-accounting': 'bitcoin-accounting', helm: 'helm', 'home-source': 'source', 'bug-base': 'home', 'home-ops': 'home', 'home-drop': 'home', 'remind-me': 'home', 'home-watch': 'home',
+    'bitcoin-accounting': 'bitcoin-accounting', helm: 'helm', 'home-source': 'source', 'bug-base': 'home', 'home-ops': 'home', 'home-drop': 'home', 'remind-me': 'home', 'home-watch': 'home', 'my-stash': 'stash',
   });
   assert.deepEqual(ingressServices(SITE).map((service) => [service.name, service.socket, service.strict]), [
     ['svc:smith-home', '/run/sovereign-serve/home.sock', false],
@@ -29,6 +29,7 @@ test('sensitive apps get their own service; everything else shares home', () => 
     ['svc:smith-helm', '/run/sovereign-serve/helm.sock', true],
     ['svc:smith-pulse', '/run/sovereign-serve/pulse.sock', true],
     ['svc:smith-source', '/run/sovereign-serve/source.sock', true],
+    ['svc:smith-stash', '/run/sovereign-serve/stash.sock', true],
   ]);
   assert.equal(serveTarget('pulse'), 'unix:/run/sovereign-serve/pulse.sock');
   assert.equal(appSnippetPath(getAppById('family-dinner')), '/etc/nginx/sovereign-home.d/home--family-dinner.conf');
@@ -51,13 +52,13 @@ test('the gateway listens only on service sockets, never TCP', () => {
   const site = renderGatewaySite(SITE);
   assert.doesNotMatch(site, /listen\s+(\[::\]:)?\d/);
   assert.doesNotMatch(site, /listen\s+[^u]/);
-  assert.equal((site.match(/^ {4}listen unix:\/run\/sovereign-serve\/[a-z-]+\.sock;$/gm) || []).length, 6);
-  assert.equal((site.match(/absolute_redirect off;/g) || []).length, 6);
+  assert.equal((site.match(/^ {4}listen unix:\/run\/sovereign-serve\/[a-z-]+\.sock;$/gm) || []).length, 7);
+  assert.equal((site.match(/absolute_redirect off;/g) || []).length, 7);
 });
 
 test('each block includes only its own mounts and answers only for its own hostname', () => {
   const site = blocks(renderGatewaySite(SITE));
-  assert.deepEqual(Object.keys(site), ['svc:smith-home', 'svc:smith-homebase', 'svc:smith-bitcoin-accounting', 'svc:smith-helm', 'svc:smith-pulse', 'svc:smith-source']);
+  assert.deepEqual(Object.keys(site), ['svc:smith-home', 'svc:smith-homebase', 'svc:smith-bitcoin-accounting', 'svc:smith-helm', 'svc:smith-pulse', 'svc:smith-source', 'svc:smith-stash']);
   assert.match(site['svc:smith-home'], /include \/etc\/nginx\/sovereign-home\.d\/home--\*\.conf;/);
   assert.match(site['svc:smith-pulse'], /include \/etc\/nginx\/sovereign-home\.d\/pulse--\*\.conf;/);
   for (const [name, block] of Object.entries(site)) {

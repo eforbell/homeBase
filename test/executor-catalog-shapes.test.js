@@ -483,3 +483,28 @@ test('home-watch reinstall keeps the operator\'s retention, targets and first-ho
   assert.equal(rendered.LAN_GATEWAY, '192.168.1.1');
   assert.equal(rendered.MINUTE_RETENTION_DAYS, '90');
 });
+
+test('my-stash: no database, history/ backed up, its own user and hostname, on its socket in local mode', () => {
+  const STASH = getLayout('my-stash');
+  assert.equal(STASH.database, null);
+  assert.equal(STASH.migrationArgv, null);
+  assert.deepEqual(STASH.storage, { root: '/opt/sovereign-home/apps/myStash', subpaths: ['history'], inCheckout: true });
+  assert.deepEqual(STASH.packages, []);
+  assert.deepEqual(STASH.identityModes, ['local', 'tailnet']);
+  assert.equal(STASH.identity.own, true, 'a sensitive app: its own service user');
+  assert.equal(STASH.identity.user, 'sovereign-stash');
+
+  const { plan } = compileAction({ action: 'install', appId: 'my-stash', ref: 'main', transport: 'https', site: SITE });
+  const types = plan.operations.map((operation) => operation.type);
+  assert.equal(types.some((type) => type.startsWith('postgres.')), false, types.join(', '));
+  assert.deepEqual(generateSecretBindings(plan), {});
+
+  const fresh = env.parseDotEnv(renderAppEnvFile({ layout: STASH, password: null, site: SITE, fsImpl: createFakeFs() }));
+  assert.equal(fresh.SOVEREIGN_LISTEN, 'unix:/run/sovereign-apps/my-stash/app.sock');
+  assert.equal(fresh.HOST, undefined, 'on its socket, never TCP');
+  assert.equal(fresh.HOUSEHOLD_TIMEZONE, 'America/New_York');
+  assert.equal(fresh.PORT, '3015');
+  assert.equal(fresh.DATABASE_URL, undefined);
+  assert.equal(fresh.SOVEREIGN_AUTH_MODE, 'local', 'a fresh install starts closed until the operator turns on household sign-in');
+  assert.equal(fresh.APP_PUBLIC_URL, 'https://homebase.tailnet/stash/');
+});
