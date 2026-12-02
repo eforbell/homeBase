@@ -79,6 +79,10 @@ test('the catalog says which apps can trust tailnet identity, only on their sock
   const accounting = appLayout(getAppById('bitcoin-accounting'));
   assert.deepEqual([accounting.identityModes, accounting.listen.kind, accounting.identity.own, accounting.identity.user], [['local', 'tailnet'], 'unix', true, 'sovereign-bitcoin-accounting']);
   assert.deepEqual(validateManifestEntry(getAppById('bitcoin-accounting')), []);
+  // MyStash: sensitive (members' private stashes), so its own hostname and its own user.
+  const stash = appLayout(getAppById('my-stash'));
+  assert.deepEqual([stash.identityModes, stash.listen.kind, stash.identity.own, stash.identity.user], [['local', 'tailnet'], 'unix', true, 'sovereign-stash']);
+  assert.deepEqual(validateManifestEntry(getAppById('my-stash')), []);
   // Family Dinner: low-friction, on its socket as the shared user, and its code reads the mode.
   const dinner = appLayout(getAppById('family-dinner'));
   assert.deepEqual([dinner.identityModes, dinner.listen.kind, dinner.identity.own], [['local', 'tailnet'], 'unix', false]);

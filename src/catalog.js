@@ -1302,6 +1302,8 @@ const catalog = [
       dedicatedHostname: true,
       preferredPort: 3015,
       upstreamBind: '127.0.0.1',
+      // No clientMaxBodySize yet: the app takes links and text only (64 KiB). File uploads, a 30M cap and
+      // poppler-utils arrive together with myStash slice 9 (docs/plan.md, "Home Base").
       health: {
         type: 'http',
         livenessPath: '/api/health',
@@ -1339,6 +1341,8 @@ const catalog = [
     updateNotes: [
       'No migrations. live/ is git-ignored in the checkout and survives updates (fast-forward only).',
       'Until myStash slice 2 publishes snapshots into history/, backups contain no stash data: keep to an operator trial until then.',
+      'Until then, an uninstall removes live/ (every member\'s stash) and its safety backup holds only history/: nothing is recoverable.',
+      'Leave MY_STASH_DATA unset: the stash must stay in the checkout, where history/ is backed up.',
     ],
   },
 ];

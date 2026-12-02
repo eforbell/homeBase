@@ -505,4 +505,6 @@ test('my-stash: no database, history/ backed up, its own user and hostname, on i
   assert.equal(fresh.HOUSEHOLD_TIMEZONE, 'America/New_York');
   assert.equal(fresh.PORT, '3015');
   assert.equal(fresh.DATABASE_URL, undefined);
+  assert.equal(fresh.SOVEREIGN_AUTH_MODE, 'local', 'a fresh install starts closed until the operator turns on household sign-in');
+  assert.equal(fresh.APP_PUBLIC_URL, 'https://homebase.tailnet/stash/');
 });
